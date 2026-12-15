@@ -1,5 +1,26 @@
 # Xal's Compendium - Changelog
 
+## 2.3.0 - December 15, 2026
+
+---
+
+Last time I gave Compendium the new Xal's look, but the settings window was still the old, flat one. This update is all about that window: it now has the same look as the rest of the family, with a ledger for its badge, big icons down the side, a search box, and raised silver switches, buttons and sliders. It's a cosmetic update, so everything works the same, it just looks the way I always wanted it to. I also added one more weekly quest and got the addon ready for the newest game version. Thanks for being part of the Xal family.
+
+### 🔧 Changed
+- **New settings window** - a ledger badge and silver title, a search box, and a sidebar with big icons that glow when you pick a page. Every page has a picture strip across the top.
+- **Home page** - a desk banner and four cards (Quest types, Look, Currencies, Backups). Click a card to open that page; each shows a live count.
+- **Search** - type a word and the page that has it opens.
+- **Raised switches, buttons and sliders** with a silver rim and a crimson fill, on every settings page.
+- The Close link is now an X button in the top corner.
+
+### 🆕 New
+- **Midnight: World Boss** weekly - defeat a world boss in Midnight.
+
+### 🔧 Fixed
+- Now works with game version 12.2.0.
+
+---
+
 ## 2.2.0 - October 24, 2026
 
 ---
