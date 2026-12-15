@@ -24,7 +24,7 @@
 -- Accent/background color and text font/outline/size are NOT
 -- player-customizable (2026-09-29 correction - a prior "Colors" settings
 -- page let players override both away from the current brand look, which
--- defeated the point of having one). XComp.GetAccentColor()/GetBgColor()
+-- defeated the point of having one). XComp.Look.Text()/GetBgColor()
 -- and the TitleFont/BodyFont font objects still exist as the single source
 -- of truth every file reads from, they just always resolve to the fixed
 -- brand values now - see Core.lua.
@@ -231,71 +231,28 @@ end
 local LINE_THICKNESS = 2 -- still used by the header divider below
 
 local function MakeFlatButton(parent, anchorTo, width, text, onClick)
-	local btn = CreateFrame("Button", nil, parent)
-	PixelUtil.SetSize(btn, width, 22)
+	-- Raised, silver-rimmed button (the new look, see Look.lua). Same call
+	-- shape as before so every page keeps working: anchorTo = another button
+	-- to sit beside, false = caller positions it, nil = left edge of parent.
+	local btn = XComp.Look.MakeButton(parent, width, 24, text, onClick, false)
 	if anchorTo then
-		btn:SetPoint("LEFT", anchorTo, "RIGHT", 4, 0)
+		btn:SetPoint("LEFT", anchorTo, "RIGHT", 6, 0)
 	elseif anchorTo == false then
 		-- caller positions the button itself (SetPoint called after return)
 	else
 		btn:SetPoint("LEFT", parent, "LEFT", 0, 0)
 	end
 
-	local label = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	label:SetPoint("CENTER")
-	label:SetText(text)
-	local ar, ag, ab = XComp.GetAccentColor()
-	label:SetTextColor(ar, ag, ab, 1)
-	btn.label = label
-	btn.unselectedColor = { ar, ag, ab }
-
-	btn:SetScript("OnEnter", function(self)
-		if not self.selected then label:SetTextColor(1, 1, 1, 1) end
-	end)
-	btn:SetScript("OnLeave", function(self)
-		if not self.selected then
-			local c = self.unselectedColor
-			label:SetTextColor(c[1], c[2], c[3], 1)
-		end
-	end)
-	btn:SetScript("OnClick", onClick)
-
-	btn.selectedColor = { 1, 1, 1 }
-
+	-- Tabs / pills: a selected one gets the crimson fill.
 	function btn:SetSelected(selected)
 		self.selected = selected
-		if selected then
-			local c = self.selectedColor
-			label:SetTextColor(c[1], c[2], c[3], 1)
-		else
-			local c = self.unselectedColor
-			label:SetTextColor(c[1], c[2], c[3], 1)
-		end
+		self:SetRed(selected and true or false)
 	end
-
-	-- Sidebar tabs call these once, right after creation, to switch their
-	-- selected/unselected colors away from the default white/accent pair to
-	-- the sidebar-specific accent/muted-blue-gray pair instead - narrowly
-	-- scoped to a standalone window's own sidebar nav, per the family
-	-- standard (a selected sidebar link is the accent color, not white).
-	function btn:SetSelectedColor(r, g, b)
-		self.selectedColor = { r, g, b }
-		if self.selected then label:SetTextColor(r, g, b, 1) end
-	end
-
-	function btn:SetUnselectedColor(r, g, b)
-		self.unselectedColor = { r, g, b }
-		if not self.selected then label:SetTextColor(r, g, b, 1) end
-	end
-
-	-- Bumps the label's font size, keeping whatever font/flags it already
-	-- has - per the family's confirmed settings-panel typography standard
-	-- (label text at 14px, Blizzard's ~10-12px default reads too small
-	-- against busy WoW terrain). Sidebar nav tabs call this; ordinary
-	-- buttons elsewhere keep the default size.
+	-- Kept so older callers don't break; the new look sets its own colors.
+	function btn:SetSelectedColor() end
+	function btn:SetUnselectedColor() end
 	function btn:SetFontSize(size)
-		local fontPath, _, flags = label:GetFont()
-		label:SetFont(fontPath, size, flags)
+		self.label:SetFont(XComp.Look.BODY_FONT, size, "")
 	end
 
 	return btn
@@ -303,7 +260,7 @@ end
 
 -- Hand-drawn checkbox - shared XComp.MakeCheckbox, defined in Core.lua so
 -- both this file and UI.lua can use it.
-local MakeCheckbox = XComp.MakeCheckbox
+local MakeCheckbox = XComp.Look.MakeCheckbox
 
 -------------------------------------------------
 -- Standing Discord link (2026-09-29) - the real Discord wordmark logo as
@@ -348,7 +305,7 @@ local function ShowCopyBox(caption, url)
 		border:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
 		border:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
 
-		local car, cag, cab = XComp.GetAccentColor()
+		local car, cag, cab = XComp.Look.Text()
 		f.caption = f:CreateFontString(nil, "OVERLAY")
 		f.caption:SetFont(XComp.TITLE_FONT_PATH, 15, "")
 		f.caption:SetTextColor(car, cag, cab, 1)
@@ -417,7 +374,7 @@ end
 -- (2026-09-29) - it's a real, semi-destructive action, belongs with the
 -- other backup/restore controls, not floating on every single page.
 local function BuildHeader(parent)
-	local ar, ag, ab = XComp.GetAccentColor()
+	local ar, ag, ab = XComp.Look.Text()
 
 	local title = parent:CreateFontString(nil, "OVERLAY")
 	title:SetFont(XComp.TITLE_FONT_PATH, 20, "")
@@ -579,7 +536,7 @@ function O:PopulateGeneralRows(container)
 		name:SetPoint("LEFT", cb, "RIGHT", 6, 8)
 		name:SetPoint("RIGHT", upBtn, "LEFT", -6, 0)
 		name:SetJustifyH("LEFT")
-		local nar, nag, nab = XComp.GetAccentColor()
+		local nar, nag, nab = XComp.Look.Text()
 		name:SetTextColor(nar, nag, nab, 1)
 		name:SetText(typeSection.label)
 
@@ -620,7 +577,7 @@ function O:PopulateGeneralRows(container)
 	local sizeName = sizeRow:CreateFontString(nil, "OVERLAY")
 	sizeName:SetFontObject(XComp.TitleFont)
 	sizeName:SetPoint("LEFT", sizeCB, "RIGHT", 6, 8)
-	local szr, szg, szb = XComp.GetAccentColor()
+	local szr, szg, szb = XComp.Look.Text()
 	sizeName:SetTextColor(szr, szg, szb, 1)
 	sizeName:SetText("Auto-size window")
 
@@ -662,7 +619,7 @@ function O:PopulateGeneralRows(container)
 	legacyName:SetPoint("LEFT", legacyCB, "RIGHT", 6, 8)
 	legacyName:SetPoint("RIGHT", legacyRow, "RIGHT", 0, 0)
 	legacyName:SetJustifyH("LEFT")
-	local lar, lag, lab = XComp.GetAccentColor()
+	local lar, lag, lab = XComp.Look.Text()
 	legacyName:SetTextColor(lar, lag, lab, 1)
 	legacyName:SetText("Legacy")
 
@@ -703,7 +660,7 @@ function O:PopulateGeneralRows(container)
 	local dropdownLabel = dropdownBtn:CreateFontString(nil, "OVERLAY")
 	dropdownLabel:SetFontObject(XComp.BodyFont)
 	dropdownLabel:SetPoint("LEFT", dropdownBtn, "LEFT", 10, 0)
-	local dar, dag, dab = XComp.GetAccentColor()
+	local dar, dag, dab = XComp.Look.Text()
 	dropdownLabel:SetTextColor(dar, dag, dab, 1)
 	local expanded = self.legacyZonesExpanded
 	dropdownLabel:SetText(string.format("Select Expansions (%d selected) %s", selectedCount, expanded and "\226\150\180" or "\226\150\190"))
@@ -832,7 +789,7 @@ function O:PopulateAppearanceRows(container)
 	local framelessName = framelessRow:CreateFontString(nil, "OVERLAY")
 	framelessName:SetFontObject(XComp.TitleFont)
 	framelessName:SetPoint("LEFT", framelessCB, "RIGHT", 6, 8)
-	local flr, flg, flb = XComp.GetAccentColor()
+	local flr, flg, flb = XComp.Look.Text()
 	framelessName:SetTextColor(flr, flg, flb, 1)
 	framelessName:SetText("Frameless mode")
 	local framelessDesc = framelessRow:CreateFontString(nil, "OVERLAY")
@@ -858,7 +815,7 @@ function O:PopulateAppearanceRows(container)
 	local stripName = stripRow:CreateFontString(nil, "OVERLAY")
 	stripName:SetFontObject(XComp.TitleFont)
 	stripName:SetPoint("LEFT", stripCB, "RIGHT", 6, 8)
-	local slr, slg, slb = XComp.GetAccentColor()
+	local slr, slg, slb = XComp.Look.Text()
 	stripName:SetTextColor(slr, slg, slb, 1)
 	stripName:SetText("Show Great Vault / currencies strip")
 	local stripDesc = stripRow:CreateFontString(nil, "OVERLAY")
@@ -885,7 +842,7 @@ function O:PopulateAppearanceRows(container)
 	local iconName = iconRow:CreateFontString(nil, "OVERLAY")
 	iconName:SetFontObject(XComp.TitleFont)
 	iconName:SetPoint("LEFT", iconCB, "RIGHT", 6, 8)
-	local ilr, ilg, ilb = XComp.GetAccentColor()
+	local ilr, ilg, ilb = XComp.Look.Text()
 	iconName:SetTextColor(ilr, ilg, ilb, 1)
 	iconName:SetText("Show floating icon")
 	local iconDesc = iconRow:CreateFontString(nil, "OVERLAY")
@@ -926,6 +883,7 @@ function O:PopulateAppearanceRows(container)
 	iconSizeSlider:SetValue(iconSizeStart)
 	_G[iconSizeSlider:GetName().."Text"]:SetText("Floating Icon Size: " .. iconSizeStart)
 	iconSizeSlider:Show()
+	XComp.Look.StyleSlider(iconSizeSlider)
 	iconSizeSlider:SetScript("OnValueChanged", function(self, value)
 		value = math.floor(value + 0.5)
 		_G[self:GetName().."Text"]:SetText("Floating Icon Size: " .. value)
@@ -961,6 +919,7 @@ function O:PopulateAppearanceRows(container)
 	alphaSlider:SetValue(alphaStart)
 	_G[alphaSlider:GetName().."Text"]:SetText(string.format("Background Transparency: %d%%", math.floor(alphaStart * 100 + 0.5)))
 	alphaSlider:Show()
+	XComp.Look.StyleSlider(alphaSlider)
 	alphaSlider:SetScript("OnValueChanged", function(self, value)
 		XComp_DB.settings = XComp_DB.settings or {}
 		XComp_DB.settings.bgAlpha = value
@@ -996,6 +955,7 @@ function O:PopulateAppearanceRows(container)
 	scaleSlider:SetValue(scaleStart)
 	_G[scaleSlider:GetName().."Text"]:SetText(string.format("Window Scale: %d%%", math.floor(scaleStart * 100 + 0.5)))
 	scaleSlider:Show()
+	XComp.Look.StyleSlider(scaleSlider)
 	scaleSlider:SetScript("OnValueChanged", function(self, value)
 		XComp_DB.settings = XComp_DB.settings or {}
 		XComp_DB.settings.scale = value
@@ -1030,6 +990,7 @@ function O:PopulateAppearanceRows(container)
 	idleSlider:SetValue(idleStart)
 	_G[idleSlider:GetName().."Text"]:SetText(string.format("Idle Opacity (not moused over): %d%%", math.floor(idleStart * 100 + 0.5)))
 	idleSlider:Show()
+	XComp.Look.StyleSlider(idleSlider)
 	idleSlider:SetScript("OnValueChanged", function(self, value)
 		XComp_DB.settings = XComp_DB.settings or {}
 		XComp_DB.settings.idleAlpha = value
@@ -1171,7 +1132,7 @@ function O:PopulateCurrencyChecklistRows(container)
 			local headerText = headerRow:CreateFontString(nil, "OVERLAY")
 			headerText:SetFontObject(XComp.TitleFont)
 			headerText:SetPoint("TOPLEFT", headerRow, "TOPLEFT", 0, 0)
-			local ar, ag, ab = XComp.GetAccentColor()
+			local ar, ag, ab = XComp.Look.Text()
 			headerText:SetTextColor(ar, ag, ab, 1)
 			headerText:SetText(group.label)
 
@@ -1297,7 +1258,7 @@ function O:PopulateCurrencyGoalsRows(container)
 		local slotLabel = slotRow:CreateFontString(nil, "OVERLAY")
 		slotLabel:SetFontObject(XComp.BodyFont)
 		slotLabel:SetPoint("TOPLEFT", slotRow, "TOPLEFT", 0, 0)
-		local sar, sag, sab = XComp.GetAccentColor()
+		local sar, sag, sab = XComp.Look.Text()
 		slotLabel:SetTextColor(sar, sag, sab, 1)
 		slotLabel:SetText("Goal " .. slotIndex)
 
@@ -1602,7 +1563,7 @@ function O:PopulateReputationRows(container)
 			local headerText = headerRow:CreateFontString(nil, "OVERLAY")
 			headerText:SetFontObject(XComp.TitleFont)
 			headerText:SetPoint("TOPLEFT", headerRow, "TOPLEFT", 0, 0)
-			local ar, ag, ab = XComp.GetAccentColor()
+			local ar, ag, ab = XComp.Look.Text()
 			headerText:SetTextColor(ar, ag, ab, 1)
 			headerText:SetText(f.name)
 		else
@@ -1709,7 +1670,7 @@ function O:PopulateAltsContent(container, charKey, sectionKey)
 		return
 	end
 
-	local ar, ag, ab = XComp.GetAccentColor()
+	local ar, ag, ab = XComp.Look.Text()
 	local header = AddLine(string.format("%s - %s", entry.name, ALT_SECTION_LABELS[sectionKey]), 22)
 	header:SetFontObject(XComp.TitleFont)
 	header:SetTextColor(ar, ag, ab, 1)
@@ -1772,7 +1733,7 @@ function O:RefreshAltsPanel(panel)
 			else
 				btn:SetPoint("TOPLEFT", panel.charSidebar, "TOPLEFT", 0, 0)
 			end
-			local sar, sag, sab = XComp.GetAccentColor()
+			local sar, sag, sab = XComp.Look.Text()
 			btn:SetSelectedColor(sar, sag, sab)
 			btn:SetUnselectedColor(XComp.SIDEBAR_UNSELECTED[1], XComp.SIDEBAR_UNSELECTED[2], XComp.SIDEBAR_UNSELECTED[3])
 			btn:SetFontSize(14)
@@ -1796,7 +1757,7 @@ function O:RefreshAltsPanel(panel)
 			else
 				btn:SetPoint("TOPLEFT", panel.sectionSidebar, "TOPLEFT", 0, 0)
 			end
-			local sar2, sag2, sab2 = XComp.GetAccentColor()
+			local sar2, sag2, sab2 = XComp.Look.Text()
 			btn:SetSelectedColor(sar2, sag2, sab2)
 			btn:SetUnselectedColor(XComp.SIDEBAR_UNSELECTED[1], XComp.SIDEBAR_UNSELECTED[2], XComp.SIDEBAR_UNSELECTED[3])
 			btn:SetFontSize(14)
@@ -1953,7 +1914,7 @@ local function BuildCurrenciesSubTabs(O, parent, topAnchor, bottomOffset)
 	local subTabBar = CreateFrame("Frame", nil, parent)
 	subTabBar:SetPoint("TOPLEFT", topAnchor, "BOTTOMLEFT", 0, -6)
 	subTabBar:SetPoint("TOPRIGHT", topAnchor, "BOTTOMRIGHT", 0, -6)
-	subTabBar:SetHeight(22)
+	subTabBar:SetHeight(26)
 
 	-- ONE scroll region shared by both sub-tabs - which rows are inside it
 	-- swaps based on which pill is selected. The previous approach used TWO
@@ -2070,28 +2031,24 @@ end
 function O:BuildStandaloneWindow()
 	if self.standaloneFrame then return self.standaloneFrame end
 
+	local L = XComp.Look
+	local ART = L.ART
+	local function Fill(tex, c, a) tex:SetColorTexture(c[1], c[2], c[3], a or 1) end
+
 	local f = CreateFrame("Frame", "XalsCompendiumOptionsFrame", UIParent, "BackdropTemplate")
 	-- Registering the frame's global name here makes Blizzard's own Escape-key
 	-- handling close it, same as every other UI panel in the game.
 	tinsert(UISpecialFrames, "XalsCompendiumOptionsFrame")
-	-- Wider than before - the left-hand tab sidebar (plus its divider and
-	-- margins) eats a fixed ~155px, and the currency grid especially still
-	-- needs real width to lay out in columns.
-	f:SetSize(560, 480)
+	f:SetSize(700, 520)
 	-- Anchors to a screen CORNER (only used the first time; once dragged,
-	-- its real position is remembered permanently via
-	-- XComp_DB.optionsWindowPoint) - part of a shared corner scheme across
-	-- every Xal's addon's big settings window, see the "Default window
-	-- position" rule in the shared brand-style memory.
+	-- its real position is remembered via XComp_DB.optionsWindowPoint).
 	local savedPoint = XComp_DB.optionsWindowPoint
 	if savedPoint then
 		f:SetPoint(savedPoint[1], UIParent, savedPoint[2], savedPoint[3], savedPoint[4])
 	else
 		f:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -40, 40)
 	end
-	-- DIALOG strata so it renders above other UI (confirmed via screenshot:
-	-- the player unit frame's health bar was showing through the bottom of
-	-- this window) - a plain frame defaults to MEDIUM otherwise.
+	-- DIALOG strata so it renders above other UI.
 	f:SetFrameStrata("DIALOG")
 	f:SetToplevel(true)
 	f:SetBackdrop({
@@ -2099,8 +2056,8 @@ function O:BuildStandaloneWindow()
 		edgeFile = "Interface\\Buttons\\WHITE8x8",
 		edgeSize = 1,
 	})
-	f:SetBackdropColor(GetPanelBg())
-	f:SetBackdropBorderColor(XComp.DIVIDER_COLOR[1], XComp.DIVIDER_COLOR[2], XComp.DIVIDER_COLOR[3], 1)
+	f:SetBackdropColor(L.BG[1], L.BG[2], L.BG[3], 0.98)
+	f:SetBackdropBorderColor(0, 0, 0, 1)
 
 	f:SetMovable(true)
 	f:EnableMouse(true)
@@ -2115,7 +2072,7 @@ function O:BuildStandaloneWindow()
 	-- Corner-handle resizing, gated on holding Shift while dragging - same
 	-- pattern as the main tracker window's resize grip (UI.lua).
 	f:SetResizable(true)
-	f:SetResizeBounds(420, 320, 800, 700)
+	f:SetResizeBounds(620, 460, 900, 760)
 	local resizeGrip = CreateFrame("Button", nil, f)
 	resizeGrip:SetSize(16, 16)
 	resizeGrip:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -2, 2)
@@ -2128,52 +2085,107 @@ function O:BuildStandaloneWindow()
 	resizeGrip:SetScript("OnMouseUp", function() f:StopMovingOrSizing() end)
 	f.resizeGrip = resizeGrip
 
-	-- Text/link-style close button, bottom-right - the standing convention
-	-- for every window in this addon (see XComp.MakeCloseButton in Core.lua).
-	-- Nudged left of its default spot, same reason as the main tracker
-	-- window: the resize grip now occupies the very corner.
-	local closeBtn = XComp.MakeCloseButton(f)
-	closeBtn:ClearAllPoints()
-	closeBtn:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -24, 8)
+	-------------------------------------------------
+	-- Top bar: ledger badge, silver title over a filigree line, search, close
+	-------------------------------------------------
+	local bar = CreateFrame("Frame", nil, f)
+	bar:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
+	bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
+	bar:SetHeight(86)
+	local barBg = bar:CreateTexture(nil, "BACKGROUND")
+	barBg:SetAllPoints()
+	Fill(barBg, L.BAR)
 
-	local divider = BuildHeader(f)
+	local badge = bar:CreateTexture(nil, "ARTWORK")
+	badge:SetTexture(ART .. "Ledger.png")
+	badge:SetSize(62, 62)
+	badge:SetPoint("TOPLEFT", bar, "TOPLEFT", 8, -6)
 
-	-- Tabs run down the LEFT side with a vertical divider between them and
-	-- the page content, matching the Esc-menu's own settings layout -
-	-- replaces the old horizontal row across the top, which ran out of
-	-- width once a 6th tab (Backup) got added.
+	local title = bar:CreateFontString(nil, "OVERLAY")
+	L.Silver(title, 28)
+	title:SetPoint("TOPLEFT", bar, "TOPLEFT", 78, -16)
+	title:SetText("Xal's Compendium")
+
+	local filigree = bar:CreateTexture(nil, "OVERLAY")
+	filigree:SetTexture(ART .. "Filigree.png")
+	filigree:SetSize(334, 20)
+	filigree:SetPoint("TOPLEFT", bar, "TOPLEFT", 7, -58)
+
+	local closeBtn = L.MakeButton(bar, 24, 24, "X", function() f:Hide() end, true)
+	closeBtn:SetPoint("TOPRIGHT", bar, "TOPRIGHT", -9, -26)
+
+	local searchBox = CreateFrame("Frame", nil, bar)
+	searchBox:SetSize(206, 24)
+	searchBox:SetPoint("TOPRIGHT", bar, "TOPRIGHT", -46, -25)
+	local sbg = searchBox:CreateTexture(nil, "BACKGROUND")
+	sbg:SetAllPoints()
+	Fill(sbg, L.FIELD)
+	L.Edge(searchBox, L.EDGE)
+	local search = CreateFrame("EditBox", nil, searchBox)
+	search:SetPoint("TOPLEFT", searchBox, "TOPLEFT", 8, 0)
+	search:SetPoint("BOTTOMRIGHT", searchBox, "BOTTOMRIGHT", -8, 0)
+	search:SetAutoFocus(false)
+	search:SetFont(L.BODY_FONT, 12, "")
+	search:SetTextColor(L.TEXT[1], L.TEXT[2], L.TEXT[3], 1)
+	search:SetMaxLetters(40)
+	local hint = searchBox:CreateFontString(nil, "OVERLAY")
+	hint:SetFont(L.BODY_FONT, 12, "")
+	hint:SetTextColor(L.DESC[1], L.DESC[2], L.DESC[3], 1)
+	hint:SetPoint("LEFT", searchBox, "LEFT", 8, 0)
+	hint:SetText("Search settings")
+	search:SetScript("OnEditFocusGained", function() searchBox:SetEdgeColor(L.MARK[1], L.MARK[2], L.MARK[3]) end)
+	search:SetScript("OnEditFocusLost", function() searchBox:SetEdgeColor(L.EDGE[1], L.EDGE[2], L.EDGE[3]) end)
+	search:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus() end)
+	search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+
+	-------------------------------------------------
+	-- Sidebar: big icons, the picked page glows
+	-------------------------------------------------
 	local sidebar = CreateFrame("Frame", nil, f)
-	sidebar:SetPoint("TOPLEFT", divider, "BOTTOMLEFT", 0, -10)
-	sidebar:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 34)
-	sidebar:SetWidth(100)
+	sidebar:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, 0)
+	sidebar:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 1, 1)
+	sidebar:SetWidth(155)
+	local sideBg = sidebar:CreateTexture(nil, "BACKGROUND")
+	sideBg:SetAllPoints()
+	Fill(sideBg, L.SIDE)
+	local sideLine = sidebar:CreateTexture(nil, "BORDER")
+	Fill(sideLine, L.LINE)
+	sideLine:SetWidth(1)
+	sideLine:SetPoint("TOPRIGHT", sidebar, "TOPRIGHT", 0, 0)
+	sideLine:SetPoint("BOTTOMRIGHT", sidebar, "BOTTOMRIGHT", 0, 0)
 
-	-- Standing Discord link - bottom of the sidebar, visible on every page
-	-- (not just one tab), same placement Quest Compass already uses.
-	local discordLogo = MakeDiscordLogoLink(sidebar, 84)
-	discordLogo:SetPoint("BOTTOMLEFT", sidebar, "BOTTOMLEFT", 0, 0)
+	local discordLogo = MakeDiscordLogoLink(sidebar, 100)
+	discordLogo:SetPoint("BOTTOM", sidebar, "BOTTOM", 0, 16)
 
-	local vDivider = f:CreateTexture(nil, "ARTWORK")
-	vDivider:SetWidth(2)
-	vDivider:SetColorTexture(XComp.DIVIDER_COLOR[1], XComp.DIVIDER_COLOR[2], XComp.DIVIDER_COLOR[3], 1)
-	vDivider:SetPoint("TOPLEFT", sidebar, "TOPRIGHT", 10, 0)
-	vDivider:SetPoint("BOTTOMLEFT", sidebar, "BOTTOMRIGHT", 10, 0)
+	-- Page area (right of the sidebar)
+	local strip = CreateFrame("Frame", nil, f)
+	strip:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 156, 0)
+	strip:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT", 0, 0)
+	strip:SetHeight(84)
+	local stripTex = strip:CreateTexture(nil, "BACKGROUND")
+	stripTex:SetAllPoints()
+	stripTex:SetTexture(ART .. "Strip.png")
+	local stripFade = strip:CreateTexture(nil, "BORDER")
+	stripFade:SetPoint("BOTTOMLEFT", strip, "BOTTOMLEFT", 0, 0)
+	stripFade:SetPoint("BOTTOMRIGHT", strip, "BOTTOMRIGHT", 0, 0)
+	stripFade:SetHeight(34)
+	stripFade:SetColorTexture(1, 1, 1, 1)
+	stripFade:SetGradient("VERTICAL", CreateColor(L.BG[1], L.BG[2], L.BG[3], 1), CreateColor(L.BG[1], L.BG[2], L.BG[3], 0))
+	local stripIcon = strip:CreateTexture(nil, "OVERLAY")
+	stripIcon:SetSize(64, 64)
+	stripIcon:SetPoint("TOPLEFT", strip, "TOPLEFT", 22, -8)
 
-	-- Zero-height anchor frame marking where page content starts (right of
-	-- the vertical divider, level with the top of the sidebar) - every
-	-- content container below anchors to THIS the same way they used to
-	-- anchor below the old horizontal tab bar, so none of that positioning
-	-- logic (or BuildCurrenciesSubTabs) needed to change, just what it
-	-- points at.
+	-- Zero-height anchor marking where page content starts (below the strip)
 	local contentTop = CreateFrame("Frame", nil, f)
-	contentTop:SetPoint("TOPLEFT", vDivider, "TOPRIGHT", 12, 0)
+	contentTop:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", 12, 0)
 	contentTop:SetPoint("TOPRIGHT", f, "TOPRIGHT", -16, 0)
 	contentTop:SetHeight(1)
 
-	local generalContainer = MakeScrollingRowsContainer(f, contentTop, 32)
-	local appearanceContainer = MakeScrollingRowsContainer(f, contentTop, 32)
-	local currenciesWrapper, currencyContainer = BuildCurrenciesSubTabs(self, f, contentTop, 32)
-	local diagnosticsContainer = MakeScrollingRowsContainer(f, contentTop, 32)
-	local backupContainer = MakeScrollingRowsContainer(f, contentTop, 32)
+	local generalContainer = MakeScrollingRowsContainer(f, contentTop, 12)
+	local appearanceContainer = MakeScrollingRowsContainer(f, contentTop, 12)
+	local currenciesWrapper, currencyContainer = BuildCurrenciesSubTabs(self, f, contentTop, 12)
+	local diagnosticsContainer = MakeScrollingRowsContainer(f, contentTop, 12)
+	local backupContainer = MakeScrollingRowsContainer(f, contentTop, 12)
 	f.generalContainer = generalContainer
 	f.appearanceContainer = appearanceContainer
 	f.currenciesWrapper = currenciesWrapper
@@ -2184,64 +2196,256 @@ function O:BuildStandaloneWindow()
 	table.insert(appearanceContainers, appearanceContainer)
 	table.insert(backupContainers, backupContainer)
 
-	-- This window sits at DIALOG strata (so it renders above other UI - see
-	-- the SetFrameStrata call above), but a plain CreateFrame child does NOT
-	-- inherit its parent's strata - it defaults to MEDIUM regardless. Mouse
-	-- wheel targeting is strata-sensitive in a way normal clicks aren't, so
-	-- every scroll frame in this window needs to be bumped up to DIALOG too,
-	-- or wheel events aimed at it can lose out to something else on screen.
-	-- The native settings panel never hits this because it isn't forced to
-	-- a custom strata at all - real, confirmed difference (floating window
-	-- broken, native panel fine, identical scroll code otherwise).
+	-- This window sits at DIALOG strata, but a plain CreateFrame child does NOT
+	-- inherit its parent's strata - it defaults to MEDIUM. Mouse wheel
+	-- targeting is strata-sensitive, so every scroll frame needs DIALOG too.
 	for _, c in ipairs({ generalContainer, appearanceContainer, currencyContainer, diagnosticsContainer, backupContainer }) do
 		c:GetParent():GetParent():SetFrameStrata("DIALOG")
 	end
 
-	-- The REAL scroll frame widget for each tab - GetParent() alone only
-	-- reaches the inner scrollChild, not the actual ScrollFrame. Using just
-	-- that was a real bug: it left every tab's actual scroll frame (with
-	-- its own scrollbar, wheel-enabled) permanently shown and stacked on
-	-- top of each other the whole time, only ever hiding the rows inside
-	-- them - not the extra scrollbars/wheel targets themselves.
-	local panels = {
-		generalContainer:GetParent():GetParent(),
-		appearanceContainer:GetParent():GetParent(),
-		currenciesWrapper,
-		diagnosticsContainer:GetParent():GetParent(),
-		backupContainer:GetParent():GetParent(),
+	-------------------------------------------------
+	-- Home page: ledger banner, tagline and four cards
+	-------------------------------------------------
+	local home = CreateFrame("Frame", nil, f)
+	home:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 156, 0)
+	home:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
+
+	local banner = home:CreateTexture(nil, "BACKGROUND")
+	banner:SetPoint("TOPLEFT", home, "TOPLEFT", 0, 0)
+	banner:SetPoint("TOPRIGHT", home, "TOPRIGHT", 0, 0)
+	banner:SetHeight(212)
+	banner:SetTexture(ART .. "Banner.png")
+	banner:SetTexCoord(0, 1, 0.11, 0.89)
+	local bannerFade = home:CreateTexture(nil, "BORDER")
+	bannerFade:SetPoint("BOTTOMLEFT", banner, "BOTTOMLEFT", 0, 0)
+	bannerFade:SetPoint("BOTTOMRIGHT", banner, "BOTTOMRIGHT", 0, 0)
+	bannerFade:SetHeight(64)
+	bannerFade:SetColorTexture(1, 1, 1, 1)
+	bannerFade:SetGradient("VERTICAL", CreateColor(L.BG[1], L.BG[2], L.BG[3], 1), CreateColor(L.BG[1], L.BG[2], L.BG[3], 0))
+	local centerpiece = home:CreateTexture(nil, "ARTWORK")
+	centerpiece:SetTexture(ART .. "Ledger.png")
+	centerpiece:SetSize(124, 124)
+	centerpiece:SetPoint("TOP", home, "TOP", 0, -12)
+	local tagline = home:CreateFontString(nil, "OVERLAY")
+	L.Silver(tagline, 17)
+	tagline:SetPoint("TOP", home, "TOP", 0, -178)
+	tagline:SetText("Every daily and weekly, one tidy page.")
+
+	local function CountText(key)
+		if key == "types" then
+			local n = 0
+			for _, k in ipairs({ "daily", "weekly", "onetime" }) do
+				if O:IsTypeEnabled(k) then n = n + 1 end
+			end
+			return n .. " of 3 on", n < 3
+		elseif key == "look" then
+			local s = XComp_DB.settings or {}
+			local iconOn = s.showFloatingIcon ~= false
+			return iconOn and "Floating icon on" or "Floating icon off", not iconOn
+		elseif key == "currencies" then
+			local n = 0
+			local tracked = XComp_DB.settings and XComp_DB.settings.trackedCurrencyIDs
+			if tracked then for _, v in pairs(tracked) do if v then n = n + 1 end end end
+			return n .. " tracked", false
+		else
+			local ok, backups = pcall(function() return XComp.Data:GetBackups() end)
+			local n = ok and backups and #backups or 0
+			return n .. (n == 1 and " backup" or " backups"), false
+		end
+	end
+
+	-- tab numbers: 1 Home, 2 General, 3 Appearance, 4 Currencies, 5 Diagnostics, 6 Backup
+	local CARDS = {
+		{ key = "types", title = "Quest types", icon = "Scroll.png", tab = 2, lines = { "Daily", "Weekly", "One-time" } },
+		{ key = "look", title = "Look", icon = "Palette.png", tab = 3, lines = { "Frameless mode", "Side strip", "Floating icon" } },
+		{ key = "currencies", title = "Currencies", icon = "Coins.png", tab = 4, lines = { "Tracked currencies", "Goals" } },
+		{ key = "backups", title = "Backups", icon = "Chest.png", tab = 6, lines = { "Daily backup", "Restore", "Reset" } },
 	}
-	local labels = { "General", "Appearance", "Currencies", "Diagnostics", "Backup" }
+
+	local cardsFrame = CreateFrame("Frame", nil, home)
+	cardsFrame:SetPoint("TOPLEFT", home, "TOPLEFT", 14, -222)
+	cardsFrame:SetPoint("TOPRIGHT", home, "TOPRIGHT", -14, -222)
+	cardsFrame:SetHeight(162)
+	local cardFrames = {}
+	local ShowTab -- forward declaration, assigned below
+
+	for i, c in ipairs(CARDS) do
+		local card = CreateFrame("Button", nil, cardsFrame)
+		card:SetHeight(158)
+		local cbg = card:CreateTexture(nil, "BACKGROUND")
+		cbg:SetAllPoints()
+		cbg:SetColorTexture(1, 1, 1, 1)
+		cbg:SetGradient("VERTICAL", CreateColor(0.078, 0.078, 0.09, 1), CreateColor(0.133, 0.133, 0.153, 1))
+		L.Edge(card, { 0.545, 0.565, 0.62 })
+		local shadow = card:CreateTexture(nil, "BACKGROUND", nil, -2)
+		shadow:SetPoint("TOPLEFT", card, "TOPLEFT", -1, 1)
+		shadow:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", 1, -1)
+		shadow:SetColorTexture(0, 0, 0, 1)
+
+		local pic = card:CreateTexture(nil, "ARTWORK")
+		pic:SetTexture(ART .. c.icon)
+		pic:SetSize(54, 54)
+		pic:SetPoint("TOP", card, "TOP", 0, -8)
+
+		local name = card:CreateFontString(nil, "OVERLAY")
+		L.Silver(name, 14)
+		name:SetPoint("TOP", pic, "BOTTOM", 0, -2)
+		name:SetText(c.title)
+
+		local list = card:CreateFontString(nil, "OVERLAY")
+		list:SetFont(L.BODY_FONT, 11, "")
+		list:SetTextColor(L.DESC[1], L.DESC[2], L.DESC[3], 1)
+		list:SetPoint("TOP", name, "BOTTOM", 0, -6)
+		list:SetJustifyV("TOP")
+		list:SetText(table.concat(c.lines, "\n"))
+
+		local count = card:CreateFontString(nil, "OVERLAY")
+		count:SetFont(L.BODY_FONT, 11, "")
+		count:SetPoint("BOTTOM", card, "BOTTOM", 0, 8)
+		card.count = count
+
+		card:SetScript("OnEnter", function() card:SetEdgeColor(L.MARK[1], L.MARK[2], L.MARK[3]) end)
+		card:SetScript("OnLeave", function() card:SetEdgeColor(0.545, 0.565, 0.62) end)
+		card:SetScript("OnClick", function() ShowTab(c.tab) end)
+		card.key = c.key
+		cardFrames[i] = card
+	end
+
+	local function LayoutCards()
+		local w = cardsFrame:GetWidth()
+		if not w or w < 50 then return end
+		local gap = 10
+		local cw = (w - gap * (#cardFrames - 1)) / #cardFrames
+		for i, card in ipairs(cardFrames) do
+			card:SetWidth(cw)
+			card:ClearAllPoints()
+			card:SetPoint("TOPLEFT", cardsFrame, "TOPLEFT", (i - 1) * (cw + gap), 0)
+		end
+	end
+	cardsFrame:SetScript("OnSizeChanged", LayoutCards)
+
+	local howto = home:CreateFontString(nil, "OVERLAY")
+	howto:SetFont(L.BODY_FONT, 13, "")
+	howto:SetTextColor(L.TEXT[1], L.TEXT[2], L.TEXT[3], 1)
+	howto:SetPoint("TOPLEFT", cardsFrame, "BOTTOMLEFT", 10, -14)
+	howto:SetPoint("RIGHT", home, "RIGHT", -24, 0)
+	howto:SetJustifyH("LEFT")
+	howto:SetText("Click a card to open that page. Switched-off quest types stay out of your tracker and out of the floating icon's count.")
+
+	local function RefreshHome()
+		LayoutCards()
+		for _, card in ipairs(cardFrames) do
+			local text, some = CountText(card.key)
+			card.count:SetText(text)
+			if some then
+				card.count:SetTextColor(L.HEAD[1], L.HEAD[2], L.HEAD[3], 1)
+			else
+				card.count:SetTextColor(L.GREEN[1], L.GREEN[2], L.GREEN[3], 1)
+			end
+		end
+	end
+
+	-------------------------------------------------
+	-- Tabs
+	-------------------------------------------------
+	local PAGES = {
+		{ name = "Home", icon = "Ledger.png", frame = home, words = "home cards overview" },
+		{ name = "General", icon = "Scroll.png", frame = generalContainer:GetParent():GetParent(), crop = { 0, 0.55 },
+			words = "general quest types daily weekly one-time order auto-size window size legacy expansion hide show" },
+		{ name = "Appearance", icon = "Palette.png", frame = appearanceContainer:GetParent():GetParent(), crop = { 0.45, 1 },
+			words = "appearance look frameless transparency background scale size opacity idle floating icon strip great vault reset position" },
+		{ name = "Currencies", icon = "Coins.png", frame = currenciesWrapper, crop = { 0.2, 0.75 },
+			words = "currencies currency goals target amount tracked" },
+		{ name = "Diagnostics", icon = "Lens.png", frame = diagnosticsContainer:GetParent():GetParent(), crop = { 0.5, 1 },
+			words = "diagnostics report export detected quests wowhead catalog check" },
+		{ name = "Backup", icon = "Chest.png", frame = backupContainer:GetParent():GetParent(), crop = { 0, 0.6 },
+			words = "backup backups restore delete reset defaults safety" },
+	}
 	local tabs = {}
 
-	local function ShowTab(activeIndex)
-		for i, frame in ipairs(panels) do
-			tabs[i]:SetSelected(i == activeIndex)
-			if i == activeIndex then frame:Show() else frame:Hide() end
+	ShowTab = function(index)
+		for i, page in ipairs(PAGES) do
+			tabs[i]:SetSelected(i == index)
+			if i == index then page.frame:Show() else page.frame:Hide() end
 		end
-	end
-
-	local anchorTab = nil
-	for i, label in ipairs(labels) do
-		local tab = MakeFlatButton(sidebar, false, 100, label, function() ShowTab(i) end)
-		tab:ClearAllPoints()
-		if anchorTab then
-			tab:SetPoint("TOPLEFT", anchorTab, "BOTTOMLEFT", 0, -4)
+		local page = PAGES[index]
+		if index == 1 then
+			strip:Hide()
+			RefreshHome()
 		else
-			tab:SetPoint("TOPLEFT", sidebar, "TOPLEFT", 0, 0)
+			strip:Show()
+			stripTex:SetTexCoord(page.crop[1], page.crop[2], 0, 1)
+			stripIcon:SetTexture(ART .. page.icon)
 		end
-		-- Sidebar links specifically use the accent color when selected (not
-		-- white) and the muted blue-gray when not - narrowly scoped to this
-		-- sidebar, per the family standard.
-		local sar, sag, sab = XComp.GetAccentColor()
-		tab:SetSelectedColor(sar, sag, sab)
-		tab:SetUnselectedColor(XComp.SIDEBAR_UNSELECTED[1], XComp.SIDEBAR_UNSELECTED[2], XComp.SIDEBAR_UNSELECTED[3])
-		tab:SetFontSize(14)
-		tabs[i] = tab
-		anchorTab = tab
 	end
 
-	local function ShowGeneralTab() ShowTab(1) end
-	f.ShowGeneralTab = ShowGeneralTab
+	for i, page in ipairs(PAGES) do
+		local tab = CreateFrame("Button", nil, sidebar)
+		tab:SetHeight(50)
+		tab:SetPoint("TOPLEFT", sidebar, "TOPLEFT", 0, -20 - (i - 1) * 50)
+		tab:SetPoint("TOPRIGHT", sidebar, "TOPRIGHT", -1, -20 - (i - 1) * 50)
+
+		local sel = tab:CreateTexture(nil, "BACKGROUND")
+		sel:SetAllPoints()
+		Fill(sel, L.HI)
+		sel:Hide()
+		local mark = tab:CreateTexture(nil, "BORDER")
+		Fill(mark, L.MARK)
+		mark:SetWidth(3)
+		mark:SetPoint("TOPLEFT", tab, "TOPLEFT", 0, 0)
+		mark:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", 0, 0)
+		mark:Hide()
+		local hover = tab:CreateTexture(nil, "HIGHLIGHT")
+		hover:SetAllPoints()
+		Fill(hover, L.ROW)
+
+		local glow = tab:CreateTexture(nil, "ARTWORK", nil, 1)
+		glow:SetTexture(ART .. page.icon)
+		glow:SetSize(54, 54)
+		glow:SetPoint("LEFT", tab, "LEFT", 4, 0)
+		glow:SetBlendMode("ADD")
+		glow:SetVertexColor(0.9, 0.42, 0.42, 0.6)
+		glow:Hide()
+		local icon = tab:CreateTexture(nil, "ARTWORK", nil, 2)
+		icon:SetTexture(ART .. page.icon)
+		icon:SetSize(40, 40)
+		icon:SetPoint("LEFT", tab, "LEFT", 11, 0)
+
+		local label = tab:CreateFontString(nil, "OVERLAY")
+		label:SetFont(L.BODY_FONT, 14, "")
+		label:SetPoint("LEFT", icon, "RIGHT", 10, 0)
+		label:SetText(page.name)
+
+		function tab:SetSelected(selected)
+			sel:SetShown(selected)
+			mark:SetShown(selected)
+			glow:SetShown(selected)
+			if selected then
+				label:SetTextColor(L.TEXT[1], L.TEXT[2], L.TEXT[3], 1)
+			else
+				label:SetTextColor(L.DESC[1], L.DESC[2], L.DESC[3], 1)
+			end
+		end
+		tab:SetScript("OnClick", function() search:SetText(""); ShowTab(i) end)
+		tabs[i] = tab
+	end
+
+	-- Search: type a word and the page that has it opens
+	search:SetScript("OnTextChanged", function(self)
+		local q = (self:GetText() or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+		hint:SetShown(q == "" and not self:HasFocus())
+		if q == "" then return end
+		for i, page in ipairs(PAGES) do
+			if i > 1 and (" " .. page.words .. " "):find(q, 1, true) then
+				ShowTab(i)
+				return
+			end
+		end
+	end)
+	search:HookScript("OnEditFocusGained", function() hint:Hide() end)
+	search:HookScript("OnEditFocusLost", function(self) hint:SetShown((self:GetText() or "") == "") end)
+
+	f.ShowGeneralTab = function() ShowTab(1) end -- opens on Home
 
 	f:Hide()
 	self.standaloneFrame = f
@@ -2251,7 +2455,7 @@ function O:BuildStandaloneWindow()
 	-- BuildCurrenciesSubTabs - no separate call needed here.
 	self:PopulateDiagnosticsRows(diagnosticsContainer)
 	self:PopulateBackupRows(backupContainer)
-	ShowGeneralTab()
+	ShowTab(1)
 	return f
 end
 
