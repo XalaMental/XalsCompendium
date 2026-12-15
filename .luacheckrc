@@ -22,6 +22,7 @@ globals = {
 read_globals = {
     "CreateFrame",
     "CreateFont",
+    "CreateColor",
     "UIParent",
     "GameTooltip",
     "WeeklyRewardsFrame",
