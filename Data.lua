@@ -254,6 +254,7 @@ do
 		{ uid = "quest-94790", name = "Research Console: Exploring the Void", questID = 94790, zone = "Voidstorm", children = {} },
 		{ uid = "quest-93909", name = "Midnight: Delves", questID = 93909, children = {} },
 		{ uid = "quest-93911", name = "Midnight: Dungeons", questID = 93911, children = {} },
+		{ uid = "quest-93913", name = "Midnight: World Boss", questID = 93913, children = {} },
 		-- Voidlight Marl / Captain Tokka quests; zone unconfirmed on Wowhead
 		-- (Serpent's Tail named for 94803 only), left untagged.
 		{ uid = "quest-94803", name = "Going for the Crown", questID = 94803, children = {} },
