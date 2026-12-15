@@ -23,7 +23,7 @@ Compendium tracks your dailies, weeklies, and one-time content in one clean wind
 - **Fade when idle** - the window fades out of sight when you're not using it and snaps back the moment you hover it.
 - **One-click waypoints** - a Map button on trackable quests for instant TomTom navigation.
 - **Alt roster** - check in on your other characters' progress without logging into them.
-- **Window options** - background transparency and window scale, adjustable in settings.
+- **Settings window** - a Home page with cards, a search box, a sidebar with big icons, and raised silver switches, buttons and sliders. Window options include background transparency and window scale.
 - **Real minimap button** - left-click opens the tracker, right-click opens settings.
 
 ---
