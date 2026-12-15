@@ -27,23 +27,20 @@ local Brand = addonTable.BrandStyle
 -- ── Update this block every release to match CHANGELOG.md ──────
 -- (no "version" field here on purpose - see note above)
 W.WHATS_NEW = {
-    date = "October 24, 2026",
-    intro = "Compendium now follows you around: a floating icon, a Zone tab for wherever you are, and a fresh look across the whole addon.",
+    date = "December 15, 2026",
+    intro = "The settings window has a new look: a ledger badge, big sidebar icons, a search box, and raised silver switches, buttons and sliders.",
     sections = {
-        { heading = "New", items = {
-            "Floating icon - shows whenever any daily or weekly is still open, with a number for what's left in the zone you're standing in. Drag it anywhere; size and visibility are in settings.",
-            "Zone tab - the first tab, showing your dailies and weeklies together for your current zone.",
-            "Legacy is now opt-in - pick which old expansions to track from a dropdown in settings. Nothing shows until you choose.",
-            "Hallow's End dailies, shown only while the event is running.",
-            "Dozens more verified quests, including the gathering profession weeklies, Timewalking weeklies, and Midnight Delves and Dungeons.",
-        } },
         { heading = "Changed", items = {
-            "New branded look everywhere - dark red accents, new fonts, and plain text-link buttons.",
-            "The minimize bar is gone.",
+            "New settings window - a Home page with four cards, a picture strip on every page, and a sidebar whose icons glow when you pick a page.",
+            "Search - type a word and the page that has it opens.",
+            "Raised silver-rimmed switches, buttons and sliders with a crimson fill.",
+            "The Close link is now an X button in the top corner.",
+        } },
+        { heading = "New", items = {
+            "Midnight: World Boss weekly.",
         } },
         { heading = "Fixed", items = {
-            "Closing the tracker now keeps it closed.",
-            "Zone and tab counts now match what's actually listed.",
+            "Now works with game version 12.2.0.",
         } },
     },
 }
