@@ -63,7 +63,7 @@ function U:HandleHoverLeave()
 		-- sideStrip lives on the UI object (self), not on the frame table -
 		-- checking f.sideStrip here was always nil, the real bug.
 		if self.sideStrip and self.sideStrip:IsShown() and self.sideStrip:IsMouseOver() then return end
-		local idle = (XComp_DB.settings and XComp_DB.settings.idleAlpha) or 0
+		local idle = (XComp_DB.settings and XComp_DB.settings.idleAlpha) or 1
 		UIFrameFadeOut(f, HOVER_FADE_DURATION, f:GetAlpha(), idle)
 	end)
 end
@@ -393,7 +393,7 @@ function U:CreateMainFrame()
 	-- Fade-to-transparent when the mouse isn't over the window (explicit
 	-- request 2026-08-12) - always snaps to full opacity on hover; the
 	-- non-hover target opacity is the player-adjustable Idle Opacity slider
-	-- (Options.lua Appearance page), default 0 (fully invisible). Wired to
+	-- (Options.lua Appearance page), default 100% (never fades). Wired to
 	-- BOTH the main frame and the side strip (see CreateSideStrip) via
 	-- U:HandleHoverEnter/Leave below - moving onto the side strip counts as
 	-- still hovering the window, and leaving either one starts the same
@@ -421,7 +421,7 @@ function U:CreateMainFrame()
 end
 
 -- Sets the window's alpha to fully opaque if the mouse is currently over it,
--- otherwise to the player's configured Idle Opacity (default 0). Callable
+-- otherwise to the player's configured Idle Opacity (default 100%). Callable
 -- both from the OnLeave script above and live from the settings slider.
 function U:ApplyIdleAlpha()
 	local f = self.mainFrame
@@ -429,7 +429,7 @@ function U:ApplyIdleAlpha()
 	if f:IsMouseOver() then
 		f:SetAlpha(1)
 	else
-		local idle = (XComp_DB.settings and XComp_DB.settings.idleAlpha) or 0
+		local idle = (XComp_DB.settings and XComp_DB.settings.idleAlpha) or 1
 		f:SetAlpha(idle)
 	end
 end
@@ -863,7 +863,10 @@ function U:Toggle()
 		f.userClosed = false
 		f:Show()
 		self:RefreshSections()
-		self:ApplyIdleAlpha()
+		-- Always open fully visible, even with the mouse somewhere else; the
+		-- idle fade (if the player turned it down) starts after the hold.
+		self:HandleHoverEnter()
+		self:HandleHoverLeave()
 	end
 end
 
