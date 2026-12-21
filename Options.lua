@@ -986,7 +986,7 @@ function O:PopulateAppearanceRows(container)
 	idleSlider:SetMinMaxValues(0, 1)
 	idleSlider:SetValueStep(0.05)
 	idleSlider:SetObeyStepOnDrag(true)
-	local idleStart = (XComp_DB.settings and XComp_DB.settings.idleAlpha) or 0
+	local idleStart = (XComp_DB.settings and XComp_DB.settings.idleAlpha) or 1
 	idleSlider:SetValue(idleStart)
 	_G[idleSlider:GetName().."Text"]:SetText(string.format("Idle Opacity (not moused over): %d%%", math.floor(idleStart * 100 + 0.5)))
 	idleSlider:Show()
