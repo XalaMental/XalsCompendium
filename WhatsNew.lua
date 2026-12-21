@@ -27,20 +27,14 @@ local Brand = addonTable.BrandStyle
 -- ── Update this block every release to match CHANGELOG.md ──────
 -- (no "version" field here on purpose - see note above)
 W.WHATS_NEW = {
-    date = "December 15, 2026",
-    intro = "The settings window has a new look: a ledger badge, big sidebar icons, a search box, and raised silver switches, buttons and sliders.",
+    date = "December 21, 2026",
+    intro = "The tracker could open completely see-through, so it looked like it wasn't opening at all. That's fixed.",
     sections = {
-        { heading = "Changed", items = {
-            "New settings window - a Home page with four cards, a picture strip on every page, and a sidebar whose icons glow when you pick a page.",
-            "Search - type a word and the page that has it opens.",
-            "Raised silver-rimmed switches, buttons and sliders with a crimson fill.",
-            "The Close link is now an X button in the top corner.",
-        } },
-        { heading = "New", items = {
-            "Midnight: World Boss weekly.",
-        } },
         { heading = "Fixed", items = {
-            "Now works with game version 12.2.0.",
+            "The tracker now always opens fully visible.",
+        } },
+        { heading = "Changed", items = {
+            "The window no longer fades when your mouse leaves it, unless you turn Idle Opacity down in Appearance settings.",
         } },
     },
 }
