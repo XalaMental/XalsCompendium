@@ -1,5 +1,19 @@
 # Xal's Compendium - Changelog
 
+## 2.3.1 - December 21, 2026
+
+---
+
+I heard the tracker wouldn't open, and when I looked, it was opening - you just couldn't see it. The window was set to fade all the way out whenever your mouse wasn't on it, and it did that the moment it opened. That's on me. It now opens where you can see it and stays there, and if you liked the fade, the Idle Opacity slider in settings still does it. Thanks for being part of the Xal family.
+
+### 🔧 Fixed
+- **Tracker looked like it wouldn't open** - it could open completely see-through. It now always opens fully visible.
+
+### 🔧 Changed
+- The window no longer fades when your mouse leaves it, unless you turn Idle Opacity down in Appearance settings. If you've already set that slider, your setting is kept.
+
+---
+
 ## 2.3.0 - December 15, 2026
 
 ---
